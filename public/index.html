@@ -80,9 +80,43 @@ small{color:#a8bbd0}
 <option value="auto">Publikasi Otomatis</option>
 </select>
 
-<button onclick="generate()">GENERATE ARTIKEL</button>
-<div id="result"></div>
+
+<button id="generateButton" onclick="generate()">
+  GENERATE ARTIKEL
+</button>
+
+<div style="margin:20px 0">
+
+  <progress
+    id="articleProgress"
+    value="0"
+    max="100"
+    style="width:100%;height:22px">
+  </progress>
+
+  <p id="articleProgressText"
+     style="color:#43d9a3">
+    Progress: 0%
+  </p>
+
+  <p id="articleStatus"
+     style="color:#a8bbd0"
+     aria-live="polite">
+    Menunggu perintah...
+  </p>
+
+  <button
+    id="resumeArticleButton"
+    onclick="resumeArticle()"
+    class="secondary"
+    hidden>
+    LANJUTKAN GENERATE ARTIKEL
+  </button>
+
 </div>
+
+<div id="result"></div>
+
 
 <div class="panel">
 <h3>⚙️ Pengaturan Publikasi</h3>
@@ -110,44 +144,359 @@ document.getElementById('serverStatus').textContent='OFFLINE';
 
 
 async function generate() {
-    const topic = document.getElementById('topic').value.trim();
-    const result = document.getElementById('result');
+    
+
+let currentArticleJobId = null;
+let articlePollTimer = null;
+
+async function articleRequest(url, options = {}) {
+
+    const response = await fetch(url, {
+        credentials: "same-origin",
+        cache: "no-store",
+        ...options
+    });
+
+    if (response.status === 401) {
+        window.location.replace("/login");
+        throw new Error("Silakan login kembali.");
+    }
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+        const error = new Error(
+            data.message || "Permintaan gagal."
+        );
+        error.status = response.status;
+        error.jobId = data.id;
+        throw error;
+    }
+
+    return data;
+}
+
+function saveArticleJob(id) {
+
+    currentArticleJobId = id;
+
+    try {
+        localStorage.setItem(
+            "seputarinfo_article_job",
+            id
+        );
+    } catch (error) {}
+
+}
+
+function renderArticleProgress(job) {
+
+    const progress = document.getElementById(
+        "articleProgress"
+    );
+
+    const progressText = document.getElementById(
+        "articleProgressText"
+    );
+
+    const status = document.getElementById(
+        "articleStatus"
+    );
+
+    const result = document.getElementById("result");
+
+    const button = document.getElementById(
+        "generateButton"
+    );
+
+    const resumeButton = document.getElementById(
+        "resumeArticleButton"
+    );
+
+    progress.value = job.progress || 0;
+
+    progressText.textContent =
+        "Progress: " + job.progress + "% | " +
+        Number(job.wordCount).toLocaleString("id-ID") +
+        " / " +
+        Number(job.target).toLocaleString("id-ID") +
+        " kata";
+
+    status.textContent = job.message || job.status;
+
+    button.disabled = job.status === "running";
+
+    button.textContent = job.status === "running"
+        ? "SEDANG MEMBUAT ARTIKEL..."
+        : "GENERATE ARTIKEL";
+
+    resumeButton.hidden = ![
+        "paused",
+        "failed"
+    ].includes(job.status);
+
+    if (job.status === "running") {
+
+        result.textContent =
+            "⏳ Bagian selesai: " +
+            job.sectionsDone + " / " +
+            job.sectionsPlanned;
+
+    }
+
+    if (job.status === "completed") {
+
+        result.style.whiteSpace = "pre-wrap";
+
+        result.textContent =
+            "✅ ARTIKEL BERHASIL DIBUAT!\n\n" +
+            "Judul: " + job.title + "\n" +
+            "Jumlah kata: " + job.wordCount + "\n" +
+            "Deskripsi SEO: " + job.description +
+            "\n\n" + job.article;
+
+        if (typeof fillPublishForm === "function") {
+            fillPublishForm(job.title, job.article);
+        }
+
+        const labels = document.getElementById(
+            "publishLabels"
+        );
+
+        if (labels) {
+            labels.value = (job.labels || []).join(", ");
+        }
+
+    }
+
+    if ([
+        "failed",
+        "paused",
+        "incomplete"
+    ].includes(job.status)) {
+
+        result.textContent =
+            "⚠️ " + job.message;
+
+    }
+
+}
+
+async function pollArticleJob(id) {
+
+    clearTimeout(articlePollTimer);
+
+    saveArticleJob(id);
+
+    try {
+
+        const job = await articleRequest(
+            "/api/articles/" + encodeURIComponent(id)
+        );
+
+        if (currentArticleJobId !== id) return;
+
+        renderArticleProgress(job);
+
+        if (job.status === "running") {
+
+            articlePollTimer = setTimeout(
+                () => pollArticleJob(id),
+                5000
+            );
+
+        }
+
+    } catch (error) {
+
+        if (currentArticleJobId !== id) return;
+
+        document.getElementById(
+            "articleStatus"
+        ).textContent = "⚠️ " + error.message;
+
+        if (error.status === 404) {
+
+            currentArticleJobId = null;
+
+            localStorage.removeItem(
+                "seputarinfo_article_job"
+            );
+
+            document.getElementById(
+                "generateButton"
+            ).disabled = false;
+
+            return;
+
+        }
+
+        articlePollTimer = setTimeout(
+            () => pollArticleJob(id),
+            10000
+        );
+
+    }
+
+}
+
+async function generate() {
+
+    const topic = document.getElementById(
+        "topic"
+    ).value.trim();
+
+    const category = document.getElementById(
+        "category"
+    ).value;
+
+    const target = Number(
+        document.getElementById("words").value
+    );
+
+    const button = document.getElementById(
+        "generateButton"
+    );
 
     if (!topic) {
-        alert('Masukkan topik artikel!');
+        alert("Masukkan topik artikel!");
         return;
     }
 
-    result.textContent = '⏳ Gemini AI sedang membuat artikel...';
+    if (button.disabled) return;
+
+    button.disabled = true;
+
+    document.getElementById(
+        "articleProgress"
+    ).value = 0;
+
+    document.getElementById(
+        "articleStatus"
+    ).textContent = "⏳ Menyiapkan artikel...";
 
     try {
-        const response = await fetch('/api/ai/test', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ topic })
-        });
 
-        const data = await response.json();
+        const job = await articleRequest(
+            "/api/articles",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    topic,
+                    category,
+                    target
+                })
+            }
+        );
 
-        if (!response.ok || !data.success) {
-            throw new Error(data.message || 'Gagal membuat artikel.');
+        await pollArticleJob(job.id);
+
+    } catch (error) {
+
+        if (error.status === 409 && error.jobId) {
+            await pollArticleJob(error.jobId);
+            return;
         }
 
-        const article = data.article;
-        const wordCount = article.trim().split(/\s+/).length;
+        document.getElementById(
+            "articleStatus"
+        ).textContent = "❌ " + error.message;
 
-        result.style.whiteSpace = 'pre-wrap';
-        result.textContent =
-            '✅ Artikel berhasil dibuat!\n' +
-            'Jumlah kata: ' + wordCount +
-            '\n\n' + article;
-fillPublishForm(topic, data.article);
-    } catch (error) {
-        result.textContent = '❌ Error: ' + error.message;
+        button.disabled = false;
+
     }
+
 }
+
+async function resumeArticle() {
+
+    if (!currentArticleJobId) return;
+
+    const button = document.getElementById(
+        "resumeArticleButton"
+    );
+
+    button.disabled = true;
+
+    try {
+
+        await articleRequest(
+            "/api/articles/" +
+            encodeURIComponent(currentArticleJobId) +
+            "/resume",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({})
+            }
+        );
+
+        await pollArticleJob(currentArticleJobId);
+
+    } catch (error) {
+
+        document.getElementById(
+            "articleStatus"
+        ).textContent = "❌ " + error.message;
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+async function restoreArticleJob() {
+
+    const button = document.getElementById(
+        "generateButton"
+    );
+
+    button.disabled = true;
+
+    try {
+
+        const data = await articleRequest(
+            "/api/articles"
+        );
+
+        const savedId = localStorage.getItem(
+            "seputarinfo_article_job"
+        );
+
+        const job =
+            data.jobs.find(j => j.status === "running") ||
+            data.jobs.find(j => j.id === savedId) ||
+            data.jobs[0];
+
+        if (job) {
+            await pollArticleJob(job.id);
+        } else {
+            button.disabled = false;
+        }
+
+    } catch (error) {
+
+        document.getElementById(
+            "articleStatus"
+        ).textContent = "⚠️ " + error.message;
+
+        button.disabled = false;
+
+    }
+
+}
+
+document.addEventListener(
+    "DOMContentLoaded",
+    restoreArticleJob
+);
 
 function saveSettings() {
     const frequency = document.getElementById('frequency').value;
