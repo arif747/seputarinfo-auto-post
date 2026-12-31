@@ -1,0 +1,434 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f172a">
+
+<title>Login Administrator | SeputarInfo AI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(
+        135deg,
+        #020617,
+        #0f172a,
+        #1e293b
+    );
+    color: #ffffff;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.container {
+    width: 100%;
+    max-width: 420px;
+}
+
+.brand {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.logo {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(
+        135deg,
+        #10b981,
+        #059669
+    );
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    margin: 0 auto 20px;
+    box-shadow: 0 10px 40px #10b98333;
+}
+
+.brand h1 {
+    font-size: 30px;
+    letter-spacing: 1px;
+}
+
+.brand h2 {
+    font-size: 18px;
+    color: #34d399;
+    margin-top: 8px;
+}
+
+.brand p {
+    color: #94a3b8;
+    font-size: 14px;
+    margin-top: 12px;
+}
+
+.login-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 24px;
+    padding: 28px;
+    box-shadow: 0 20px 50px #00000040;
+}
+
+.login-card h2 {
+    font-size: 25px;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    font-size: 14px;
+    color: #94a3b8;
+    line-height: 1.6;
+    margin-bottom: 28px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+input {
+    width: 100%;
+    padding: 16px;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 12px;
+    color: white;
+    font-size: 16px;
+    outline: none;
+}
+
+input:focus {
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px #10b98120;
+}
+
+.password-wrapper {
+    position: relative;
+}
+
+.password-wrapper input {
+    padding-right: 75px;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 8px 0;
+}
+
+.login-button {
+    width: 100%;
+    padding: 17px;
+    border: none;
+    border-radius: 12px;
+    background: #10b981;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.login-button:hover {
+    background: #059669;
+}
+
+.login-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.message {
+    display: none;
+    padding: 14px;
+    margin-bottom: 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.message.error {
+    display: block;
+    background: #7f1d1d;
+    color: #fecaca;
+}
+
+.message.success {
+    display: block;
+    background: #064e3b;
+    color: #6ee7b7;
+}
+
+.security {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+.footer {
+    text-align: center;
+    color: #64748b;
+    font-size: 12px;
+    margin-top: 26px;
+    line-height: 1.8;
+}
+
+@media(max-width: 480px) {
+    body {
+        padding: 18px;
+    }
+
+    .login-card {
+        padding: 24px;
+    }
+
+    .brand h1 {
+        font-size: 26px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<main class="container">
+
+    <header class="brand">
+
+        <div class="logo">🤖</div>
+
+        <h1>SEPUTARINFO</h1>
+
+        <h2>AI AUTO POST</h2>
+
+        <p>Administrator Control Panel</p>
+
+    </header>
+
+    <section class="login-card">
+
+        <h2>Selamat Datang</h2>
+
+        <p class="subtitle">
+            Masuk untuk mengelola aplikasi Anda.
+        </p>
+
+        <div
+            id="message"
+            class="message"
+            role="status"
+            aria-live="polite">
+        </div>
+
+        <form id="loginForm">
+
+            <div class="form-group">
+
+                <label for="username">
+                    Username
+                </label>
+
+                <input
+                    type="text"
+                    id="username"
+                    placeholder="Masukkan username"
+                    autocomplete="username"
+                    required>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="password">
+                    Password
+                </label>
+
+                <div class="password-wrapper">
+
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="Masukkan password"
+                        autocomplete="current-password"
+                        required>
+
+                    <button
+                        type="button"
+                        id="togglePassword"
+                        class="toggle-password">
+                        Lihat
+                    </button>
+
+                </div>
+
+            </div>
+
+            <button
+                type="submit"
+                id="loginButton"
+                class="login-button">
+
+                MASUK KE DASHBOARD
+
+            </button>
+
+        </form>
+
+        <div class="security">
+            🔒 Secure Administrator Access
+        </div>
+
+    </section>
+
+    <footer class="footer">
+
+        © 2026 SeputarInfo AI Auto Post
+
+        <br>
+
+        Powered by Gemini AI
+
+    </footer>
+
+</main>
+
+<script>
+
+const form = document.getElementById("loginForm");
+const password = document.getElementById("password");
+const toggle = document.getElementById("togglePassword");
+const button = document.getElementById("loginButton");
+const message = document.getElementById("message");
+
+toggle.addEventListener("click", () => {
+
+    const hidden = password.type === "password";
+
+    password.type = hidden ? "text" : "password";
+
+    toggle.textContent = hidden ? "Tutup" : "Lihat";
+
+});
+
+function showMessage(text, type) {
+
+    message.className = "message " + type;
+
+    message.textContent = text;
+
+}
+
+form.addEventListener("submit", async (event) => {
+
+    event.preventDefault();
+
+    const username = document
+        .getElementById("username")
+        .value.trim();
+
+    const passwordValue = password.value;
+
+    if (!username || !passwordValue) {
+
+        showMessage(
+            "Username dan password wajib diisi.",
+            "error"
+        );
+
+        return;
+
+    }
+
+    button.disabled = true;
+
+    button.textContent = "MEMPROSES LOGIN...";
+
+    message.className = "message";
+
+    try {
+
+        const response = await fetch("/api/login", {
+
+            method: "POST",
+
+            credentials: "same-origin",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                username: username,
+                password: passwordValue
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+
+            throw new Error(
+                data.message || "Login gagal."
+            );
+
+        }
+
+        showMessage(
+            "Login berhasil! Membuka dashboard...",
+            "success"
+        );
+
+        window.location.replace("/");
+
+    } catch (error) {
+
+        showMessage(
+            error.message || "Gagal terhubung ke server.",
+            "error"
+        );
+
+    } finally {
+
+        button.disabled = false;
+
+        button.textContent = "MASUK KE DASHBOARD";
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
