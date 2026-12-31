@@ -5,6 +5,7 @@ const express = require("express");
 const helmet = require("helmet");
 const path = require("path");
 const crypto = require("crypto");
+const blogger = require("./blogger");
 
 const app = express();
 
@@ -414,6 +415,124 @@ Ini adalah pengujian mesin AI.
 // ==============================
 // SERVER
 // ==============================
+
+// ==============================
+// BLOGGER API INTEGRATION
+// ==============================
+
+// TEST KONEKSI BLOGGER
+app.get("/api/blogger/status", async (req, res) => {
+  try {
+    const result = await blogger.testConnection();
+
+    res.json({
+      success: true,
+      message: "Blogger berhasil terhubung!",
+      blog: result
+    });
+
+  } catch (error) {
+    console.error("Blogger Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+});
+
+// SIMPAN ARTIKEL SEBAGAI DRAFT
+app.post("/api/blogger/draft", async (req, res) => {
+  try {
+    const { title, content, labels } = req.body || {};
+
+    const result = await blogger.saveDraft({
+      title,
+      content,
+      labels
+    });
+
+    res.json({
+      success: true,
+      message: "Draft berhasil disimpan!",
+      post: result
+    });
+
+  } catch (error) {
+    console.error("Draft Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+});
+
+// PUBLIKASIKAN ARTIKEL
+app.post("/api/blogger/publish", async (req, res) => {
+  try {
+    const { title, content, labels, confirm } =
+      req.body || {};
+
+    if (confirm !== true) {
+      return res.status(400).json({
+        success: false,
+        message: "Konfirmasi publikasi diperlukan."
+      });
+    }
+
+    const result = await blogger.publishArticle({
+      title,
+      content,
+      labels
+    });
+
+    res.json({
+      success: true,
+      message: "Artikel berhasil dipublikasikan!",
+      post: result
+    });
+
+  } catch (error) {
+    console.error("Publish Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+});
+
+// PUBLIKASIKAN DRAFT
+app.post("/api/blogger/publish-draft", async (req, res) => {
+  try {
+    const { postId, confirm } = req.body || {};
+
+    if (confirm !== true || !postId) {
+      return res.status(400).json({
+        success: false,
+        message: "Post ID dan konfirmasi diperlukan."
+      });
+    }
+
+    const result = await blogger.publishDraft(postId);
+
+    res.json({
+      success: true,
+      message: "Draft berhasil dipublikasikan!",
+      post: result
+    });
+
+  } catch (error) {
+    console.error("Publish Draft Error:", error.message);
+
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+});
+
 
 const PORT = process.env.PORT || 3000;
 
