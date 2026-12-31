@@ -170,7 +170,26 @@ module.exports = function registerArticleRoutes(app, options = {}) {
           await sleep(attempt === 0 ? 10000 : 25000);
           continue;
         }
-        console.error("Article AI error:", code || "unknown");
+        
+let detail = String(error?.message || "Unknown error");
+
+const apiKey = process.env.GEMINI_API_KEY;
+
+if (apiKey) {
+  detail = detail.split(apiKey).join("[REDACTED]");
+}
+
+detail = detail.replace(
+  /AIza[0-9A-Za-z_-]{20,}/g,
+  "[REDACTED]"
+);
+
+console.error(
+  "Article AI error:",
+  code || "unknown",
+  detail.slice(0, 800)
+);
+
         throw new Error(code
           ? "Gemini API error " + code + ". Periksa kuota dan model."
           : "Permintaan Gemini gagal atau tidak menghasilkan teks.");
