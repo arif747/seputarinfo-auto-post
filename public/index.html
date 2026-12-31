@@ -158,5 +158,87 @@ function saveSettings() {
 checkServer();
 </script>
 
+<div style="
+  background:#1e293b;
+  padding:20px;
+  margin:20px 0;
+  border-radius:15px;
+  color:white;
+">
+
+  <h2>🌐 Blogger Auto Publish</h2>
+
+  <p>Target Blog: seputarinfo.eu.org</p>
+
+  <button
+    onclick="testBlogger()"
+    style="
+      width:100%;
+      padding:15px;
+      background:#2563eb;
+      color:white;
+      border:none;
+      border-radius:10px;
+      font-weight:bold;
+      cursor:pointer;
+    "
+  >
+    TEST KONEKSI BLOGGER
+  </button>
+
+  <pre id="bloggerResult" style="
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    color:#34d399;
+    margin-top:15px;
+  "></pre>
+
+</div>
+
+<script>
+async function testBlogger() {
+  const result = document.getElementById(
+    "bloggerResult"
+  );
+
+  result.textContent =
+    "⏳ Menghubungkan ke Blogger API...";
+
+  try {
+    const response = await fetch(
+      "/api/blogger/status",
+      {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store"
+      }
+    );
+
+    if (response.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Koneksi gagal."
+      );
+    }
+
+    result.textContent =
+      "✅ BLOGGER BERHASIL TERHUBUNG!\n\n" +
+      "Nama Blog: " + data.blog.name + "\n" +
+      "Blog ID: " + data.blog.blogId + "\n" +
+      "URL Blog: " + data.blog.url;
+
+  } catch (error) {
+    result.textContent =
+      "❌ Error: " + error.message;
+  }
+}
+</script>
+
 </body>
 </html>
