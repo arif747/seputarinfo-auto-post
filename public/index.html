@@ -108,18 +108,51 @@ document.getElementById('serverStatus').textContent='OFFLINE';
 }
 }
 
-async function generate(){
-const topic=document.getElementById('topic').value.trim();
-if(!topic){alert('Masukkan topik artikel!');return;}
 
-const result=document.getElementById('result');
-result.textContent='Permintaan dicatat. Fitur AI akan diaktifkan setelah konfigurasi API selesai.';
+async function generate() {
+    const topic = document.getElementById('topic').value.trim();
+    const result = document.getElementById('result');
+
+    if (!topic) {
+        alert('Masukkan topik artikel!');
+        return;
+    }
+
+    result.textContent = '⏳ Gemini AI sedang membuat artikel...';
+
+    try {
+        const response = await fetch('/api/ai/test', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ topic })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Gagal membuat artikel.');
+        }
+
+        const article = data.article;
+        const wordCount = article.trim().split(/\s+/).length;
+
+        result.style.whiteSpace = 'pre-wrap';
+        result.textContent =
+            '✅ Artikel berhasil dibuat!\n' +
+            'Jumlah kata: ' + wordCount +
+            '\n\n' + article;
+
+    } catch (error) {
+        result.textContent = '❌ Error: ' + error.message;
+    }
 }
 
-function saveSettings(){
-const frequency=document.getElementById('frequency').value;
-localStorage.setItem('seputarinfo_frequency',frequency);
-alert('Pengaturan disimpan di browser ini.');
+function saveSettings() {
+    const frequency = document.getElementById('frequency').value;
+    localStorage.setItem('seputarinfo_frequency', frequency);
+    alert('Pengaturan disimpan di browser ini.');
 }
 
 checkServer();
