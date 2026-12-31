@@ -143,7 +143,7 @@ async function generate() {
             '✅ Artikel berhasil dibuat!\n' +
             'Jumlah kata: ' + wordCount +
             '\n\n' + article;
-
+fillPublishForm(topic, data.article);
     } catch (error) {
         result.textContent = '❌ Error: ' + error.message;
     }
@@ -344,6 +344,240 @@ async function testBloggerDraft() {
     button.disabled = false;
   }
 }
+</script>
+
+<div style="
+  background:#1e293b;
+  padding:20px;
+  margin:20px 0;
+  border-radius:15px;
+  color:white;
+">
+
+  <h2>🚀 Publikasi Artikel AI</h2>
+
+  <label>Judul Artikel</label>
+
+  <input
+    id="publishTitle"
+    type="text"
+    placeholder="Judul artikel"
+    style="
+      width:100%;
+      padding:12px;
+      margin:10px 0;
+      box-sizing:border-box;
+    "
+  >
+
+  <label>Isi Artikel</label>
+
+  <textarea
+    id="publishContent"
+    rows="15"
+    placeholder="Isi artikel AI"
+    style="
+      width:100%;
+      padding:12px;
+      margin:10px 0;
+      box-sizing:border-box;
+    "
+  ></textarea>
+
+  <label>Label Artikel</label>
+
+  <input
+    id="publishLabels"
+    placeholder="Teknologi, AI, Informasi"
+    style="
+      width:100%;
+      padding:12px;
+      margin:10px 0;
+      box-sizing:border-box;
+    "
+  >
+
+  <button
+    onclick="publishToBlogger(true)"
+    style="
+      width:100%;
+      padding:15px;
+      background:#2563eb;
+      color:white;
+      border:0;
+      border-radius:10px;
+      margin-top:10px;
+    "
+  >
+    SIMPAN DRAFT
+  </button>
+
+  <button
+    onclick="publishToBlogger(false)"
+    style="
+      width:100%;
+      padding:15px;
+      background:#059669;
+      color:white;
+      border:0;
+      border-radius:10px;
+      margin-top:10px;
+    "
+  >
+    PUBLISH SEKARANG
+  </button>
+
+  <pre id="publishResult" style="
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    color:#34d399;
+  "></pre>
+
+</div>
+
+<script>
+
+let publishing = false;
+
+function fillPublishForm(topic, article) {
+  document.getElementById(
+    "publishTitle"
+  ).value = topic;
+
+  document.getElementById(
+    "publishContent"
+  ).value = article;
+}
+
+function escapeArticleHTML(value) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function articleToHTML(article) {
+  return article
+    .split(/\r?\n/)
+    .map(line => {
+      line = escapeArticleHTML(line.trim());
+
+      if (!line) return "";
+
+      if (line.startsWith("### ")) {
+        return "<h3>" + line.slice(4) + "</h3>";
+      }
+
+      if (line.startsWith("## ")) {
+        return "<h2>" + line.slice(3) + "</h2>";
+      }
+
+      if (line.startsWith("# ")) {
+        return "<h2>" + line.slice(2) + "</h2>";
+      }
+
+      line = line.replace(
+        /\*\*(.*?)\*\*/g,
+        "<strong>$1</strong>"
+      );
+
+      return "<p>" + line + "</p>";
+    })
+    .join("\n");
+}
+
+async function publishToBlogger(draft) {
+
+  if (publishing) return;
+
+  const title = document.getElementById(
+    "publishTitle"
+  ).value.trim();
+
+  const article = document.getElementById(
+    "publishContent"
+  ).value.trim();
+
+  const labels = document.getElementById(
+    "publishLabels"
+  ).value
+    .split(",")
+    .map(label => label.trim())
+    .filter(Boolean);
+
+  const result = document.getElementById(
+    "publishResult"
+  );
+
+  if (!title || !article) {
+    alert("Judul dan isi artikel wajib diisi!");
+    return;
+  }
+
+  if (!draft && !confirm(
+    "Publikasikan artikel ini ke SeputarInfo?"
+  )) {
+    return;
+  }
+
+  publishing = true;
+
+  result.textContent =
+    "⏳ Mengirim artikel ke Blogger...";
+
+  try {
+
+    const endpoint = draft
+      ? "/api/blogger/draft"
+      : "/api/blogger/publish";
+
+    const response = await fetch(endpoint, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        title,
+        content: articleToHTML(article),
+        labels,
+        confirm: !draft
+      })
+    });
+
+    if (response.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Publikasi gagal."
+      );
+    }
+
+    result.textContent =
+      (draft
+        ? "✅ DRAFT BERHASIL DISIMPAN!"
+        : "✅ ARTIKEL BERHASIL DIPUBLIKASIKAN!") +
+      "\n\nJudul: " + data.post.title +
+      "\nPost ID: " + data.post.postId +
+      "\nURL: " + (data.post.url || "-");
+
+  } catch (error) {
+
+    result.textContent =
+      "❌ Error: " + error.message;
+
+  } finally {
+
+    publishing = false;
+
+  }
+}
+
 </script>
 
 </body>
