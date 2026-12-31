@@ -1,0 +1,129 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEPUTARINFO AI AUTO POST</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif}
+header{padding:20px;background:#172438;border-bottom:1px solid #304158}
+header h2{margin:0;color:#43d9a3}
+header p{margin:7px 0 0;color:#9aacc2;font-size:13px}
+.container{padding:18px;max-width:900px;margin:auto}
+.status{background:#1c3045;padding:16px;border-radius:12px;margin-bottom:18px}
+.status span{color:#43d9a3}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:#1c293c;border:1px solid #304158;padding:16px;border-radius:12px}
+.card h3{font-size:14px;color:#a8bbd0}
+.card strong{font-size:25px;color:#43d9a3}
+.panel{background:#1c293c;padding:18px;border-radius:12px;margin-top:18px}
+input,select,textarea{width:100%;padding:13px;margin:8px 0 15px;background:#101827;color:white;border:1px solid #40536c;border-radius:8px}
+button{background:#20b98a;color:white;border:0;padding:13px 17px;border-radius:8px;font-weight:bold;width:100%;margin:5px 0;cursor:pointer}
+button.secondary{background:#34465e}
+small{color:#a8bbd0}
+#result{white-space:pre-wrap;overflow-wrap:anywhere;color:#43d9a3;font-size:13px}
+@media(min-width:600px){.cards{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>SEPUTARINFO AI</h2>
+<p>ARTICLE GENERATOR & AUTO BLOGGER</p>
+</header>
+
+<div class="container">
+
+<div class="status">
+<strong>Status Server:</strong>
+<span id="serverStatus">Memeriksa...</span>
+<p><small>Blog: seputarinfo.eu.org</small></p>
+</div>
+
+<div class="cards">
+<div class="card"><h3>Total Artikel</h3><strong id="total">0</strong></div>
+<div class="card"><h3>Dipublikasikan</h3><strong id="published">0</strong></div>
+<div class="card"><h3>Draft</h3><strong id="draft">0</strong></div>
+<div class="card"><h3>Target Harian</h3><strong>2</strong></div>
+</div>
+
+<div class="panel">
+<h3>🤖 Generate Artikel AI</h3>
+
+<label>Masukkan topik artikel</label>
+<input id="topic" placeholder="Contoh: Teknologi AI di Indonesia">
+
+<label>Kategori</label>
+<select id="category">
+<option>Teknologi</option>
+<option>Pendidikan</option>
+<option>Kesehatan</option>
+<option>Bisnis dan Ekonomi</option>
+<option>Tips dan Tutorial</option>
+<option>Berita dan Informasi</option>
+<option>Wisata Indonesia</option>
+<option>Otomotif</option>
+</select>
+
+<label>Target panjang artikel</label>
+<select id="words">
+<option value="15000">Minimal 15.000 kata</option>
+<option value="18000">18.000 kata</option>
+<option value="20000">20.000 kata</option>
+</select>
+
+<label>Mode publikasi</label>
+<select id="mode">
+<option value="draft">Simpan sebagai Draft</option>
+<option value="auto">Publikasi Otomatis</option>
+</select>
+
+<button onclick="generate()">GENERATE ARTIKEL</button>
+<div id="result"></div>
+</div>
+
+<div class="panel">
+<h3>⚙️ Pengaturan Publikasi</h3>
+<label>Target artikel per hari</label>
+<select id="frequency">
+<option value="2">2 artikel per hari</option>
+<option value="1">1 artikel per hari</option>
+<option value="3">3 artikel per hari</option>
+</select>
+<button class="secondary" onclick="saveSettings()">SIMPAN PENGATURAN</button>
+</div>
+
+</div>
+
+<script>
+async function checkServer(){
+try{
+const r=await fetch('/api/status');
+const d=await r.json();
+document.getElementById('serverStatus').textContent=d.status==='running'?'ONLINE':'OFFLINE';
+}catch(e){
+document.getElementById('serverStatus').textContent='OFFLINE';
+}
+}
+
+async function generate(){
+const topic=document.getElementById('topic').value.trim();
+if(!topic){alert('Masukkan topik artikel!');return;}
+
+const result=document.getElementById('result');
+result.textContent='Permintaan dicatat. Fitur AI akan diaktifkan setelah konfigurasi API selesai.';
+}
+
+function saveSettings(){
+const frequency=document.getElementById('frequency').value;
+localStorage.setItem('seputarinfo_frequency',frequency);
+alert('Pengaturan disimpan di browser ini.');
+}
+
+checkServer();
+</script>
+
+</body>
+</html>
