@@ -240,5 +240,111 @@ async function testBlogger() {
 }
 </script>
 
+<div style="
+  background:#1e293b;
+  padding:20px;
+  margin:20px 0;
+  border-radius:15px;
+  color:white;
+">
+
+  <h2>📝 Pengujian Draft Blogger</h2>
+
+  <button
+    id="testDraftButton"
+    onclick="testBloggerDraft()"
+    style="
+      width:100%;
+      padding:15px;
+      background:#059669;
+      color:white;
+      border:none;
+      border-radius:10px;
+      font-weight:bold;
+      cursor:pointer;
+    "
+  >
+    TEST SIMPAN DRAFT
+  </button>
+
+  <pre id="draftResult" style="
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    color:#34d399;
+    margin-top:15px;
+  "></pre>
+
+</div>
+
+<script>
+async function testBloggerDraft() {
+  const result = document.getElementById(
+    "draftResult"
+  );
+
+  const button = document.getElementById(
+    "testDraftButton"
+  );
+
+  if (!confirm("Buat satu draft percobaan di Blogger?")) {
+    return;
+  }
+
+  button.disabled = true;
+
+  result.textContent =
+    "⏳ Menyimpan draft ke Blogger...";
+
+  try {
+    const response = await fetch(
+      "/api/blogger/draft",
+      {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          title: "Test Auto Publish SeputarInfo",
+          content: `
+            <h2>Pengujian Blogger API</h2>
+            <p>Artikel ini merupakan pengujian
+            sistem SEPUTARINFO AI AUTO POST.</p>
+            <p>Artikel belum dipublikasikan.</p>
+          `,
+          labels: ["Testing"]
+        })
+      }
+    );
+
+    if (response.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Gagal menyimpan draft."
+      );
+    }
+
+    result.textContent =
+      "✅ DRAFT BERHASIL DISIMPAN!\n\n" +
+      "Judul: " + data.post.title + "\n" +
+      "Post ID: " + data.post.postId + "\n" +
+      "Status: Draft";
+
+  } catch (error) {
+    result.textContent =
+      "❌ Error: " + error.message;
+
+  } finally {
+    button.disabled = false;
+  }
+}
+</script>
+
 </body>
 </html>
